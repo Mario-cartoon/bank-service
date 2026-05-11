@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: bankapi-db
+    environment:
+      POSTGRES_DB: bankapi
+      POSTGRES_USER: bankapi
+      POSTGRES_PASSWORD: bankapi
+    ports:
+      - "5432:5432"
+    volumes:
+      - bankapi_pgdata:/var/lib/postgresql/data
+      - ./migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bankapi -d bankapi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bankapi-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://bankapi:bankapi@db:5432/bankapi?sslmode=disable
+      JWT_SECRET: super-secret-key
+      HMAC_SECRET: another-secret-key
+      HTTP_ADDR: :8080
+      LOG_LEVEL: info
+      CBR_ENDPOINT: https://www.cbr.ru/DailyInfoWebServ/DailyInfo.asmx
+      SMTP_HOST: ""
+      SMTP_PORT: "587"
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      MAIL_FROM: ""
+      PGP_KEY: ""
+    ports:
+      - "8080:8080"
+
+volumes:
+  bankapi_pgdata:
+
